@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>학생 성적 관리 프로그램</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 폰트 적용 (Inter & Noto Sans KR) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background-color: #f3f4f6; /* bg-gray-100 */
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased min-h-screen flex flex-col items-center py-10 px-4">
+
+    <div class="w-full max-w-3xl bg-white shadow-xl rounded-2xl overflow-hidden">
+        <!-- 헤더 영역 -->
+        <div class="bg-blue-600 text-white py-6 px-8 text-center">
+            <h1 class="text-2xl font-bold tracking-tight">학생 성적 입력 프로그램</h1>
+            <p class="text-blue-100 mt-2 text-sm">5명의 이름과 성적(0~100점)을 입력해주세요.</p>
+        </div>
+
+        <div class="p-8">
+            <!-- 입력 폼 -->
+            <form id="gradeForm" class="space-y-4">
+                <div class="grid grid-cols-12 gap-4 text-sm font-semibold text-gray-600 border-b pb-2 px-2">
+                    <div class="col-span-2 text-center">번호</div>
+                    <div class="col-span-5">이름</div>
+                    <div class="col-span-5">성적 (점수)</div>
+                </div>
+                
+                <!-- 5명의 입력 필드를 담을 컨테이너 -->
+                <div id="inputsContainer" class="space-y-3">
+                    <!-- JavaScript로 동적 생성됨 -->
+                </div>
+
+                <div class="pt-6 mt-6 border-t border-gray-100">
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl transition duration-200 ease-in-out transform hover:-translate-y-1 shadow-md">
+                        성적 결과 확인하기
+                    </button>
+                </div>
+            </form>
+
+            <!-- 결과 표시 영역 (초기에는 숨김 처리) -->
+            <div id="resultArea" class="hidden mt-10 space-y-6 animate-fade-in-up">
+                <h2 class="text-xl font-bold border-b pb-2">📊 성적 분석 결과</h2>
+                
+                <!-- 요약 카드 -->
+                <div class="grid grid-cols-3 gap-4">
+                    <div class="bg-blue-50 p-4 rounded-xl text-center border border-blue-100">
+                        <p class="text-sm text-blue-600 font-semibold">평균 점수</p>
+                        <p id="avgScore" class="text-2xl font-bold text-blue-900 mt-1">-</p>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-xl text-center border border-green-100">
+                        <p class="text-sm text-green-600 font-semibold">최고 점수</p>
+                        <p id="maxScore" class="text-2xl font-bold text-green-900 mt-1">-</p>
+                        <p id="maxName" class="text-xs text-green-700 mt-1">-</p>
+                    </div>
+                    <div class="bg-red-50 p-4 rounded-xl text-center border border-red-100">
+                        <p class="text-sm text-red-600 font-semibold">최저 점수</p>
+                        <p id="minScore" class="text-2xl font-bold text-red-900 mt-1">-</p>
+                        <p id="minName" class="text-xs text-red-700 mt-1">-</p>
+                    </div>
+                </div>
+
+                <!-- 상세 결과 테이블 -->
+                <div class="overflow-hidden rounded-xl border border-gray-200">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">순위</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">이름</th>
+                                <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">성적</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultTableBody" class="bg-white divide-y divide-gray-200 text-sm">
+                            <!-- JavaScript로 결과가 여기에 삽입됨 -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <button type="button" id="resetBtn" class="text-sm text-gray-500 hover:text-gray-800 underline">
+                        다시 입력하기
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 간단한 애니메이션 정의 -->
+    <style>
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up {
+            animation: fadeInUp 0.4s ease-out forwards;
+        }
+    </style>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const inputsContainer = document.getElementById('inputsContainer');
+            const gradeForm = document.getElementById('gradeForm');
+            const resultArea = document.getElementById('resultArea');
+            const resultTableBody = document.getElementById('resultTableBody');
+            const resetBtn = document.getElementById('resetBtn');
+            const studentCount = 5;
+
+            // 1. 5명의 입력 필드 동적 생성
+            for (let i = 1; i <= studentCount; i++) {
+                const row = document.createElement('div');
+                row.className = 'grid grid-cols-12 gap-4 items-center bg-gray-50 p-2 rounded-lg';
+                
+                row.innerHTML = `
+                    <div class="col-span-2 text-center text-gray-500 font-medium">${i}</div>
+                    <div class="col-span-5">
+                        <input type="text" id="name_${i}" name="name_${i}" placeholder="이름 입력" required
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                    </div>
+                    <div class="col-span-5">
+                        <input type="number" id="score_${i}" name="score_${i}" placeholder="0 ~ 100" required min="0" max="100"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                    </div>
+                `;
+                inputsContainer.appendChild(row);
+            }
+
+            // 2. 폼 제출 처리 (결과 계산 및 표시)
+            gradeForm.addEventListener('submit', (e) => {
+                e.preventDefault(); // 페이지 새로고침 방지
+
+                let students = [];
+                let totalScore = 0;
+
+                // 입력 데이터 수집
+                for (let i = 1; i <= studentCount; i++) {
+                    const name = document.getElementById(`name_${i}`).value.trim();
+                    const score = parseInt(document.getElementById(`score_${i}`).value, 10);
+
+                    // 유효성 검사 (HTML5에서 1차로 처리하지만 한 번 더 확인)
+                    if (isNaN(score) || score < 0 || score > 100) {
+                        alert('성적은 0에서 100 사이의 숫자로 입력해주세요.');
+                        return;
+                    }
+
+                    students.push({ name, score });
+                    totalScore += score;
+                }
+
+                // 통계 계산
+                const avgScore = (totalScore / studentCount).toFixed(1); // 소수점 1자리까지
+                
+                // 점수 기준으로 내림차순 정렬 (1등부터 보이게 하기 위함)
+                const sortedStudents = [...students].sort((a, b) => b.score - a.score);
+                
+                const maxStudent = sortedStudents[0];
+                const minStudent = sortedStudents[sortedStudents.length - 1];
+
+                // 화면에 결과 반영
+                document.getElementById('avgScore').textContent = `${avgScore}점`;
+                
+                document.getElementById('maxScore').textContent = `${maxStudent.score}점`;
+                document.getElementById('maxName').textContent = `(${maxStudent.name})`;
+                
+                document.getElementById('minScore').textContent = `${minStudent.score}점`;
+                document.getElementById('minName').textContent = `(${minStudent.name})`;
+
+                // 테이블 초기화 및 렌더링
+                resultTableBody.innerHTML = '';
+                sortedStudents.forEach((student, index) => {
+                    const tr = document.createElement('tr');
+                    // 1, 2, 3등에 특별한 스타일 부여
+                    const rankClass = index === 0 ? 'font-bold text-blue-600' : 
+                                      index === 1 ? 'font-semibold text-gray-700' : 
+                                      index === 2 ? 'font-medium text-gray-700' : 'text-gray-500';
+                    
+                    tr.className = "hover:bg-gray-50 transition-colors";
+                    tr.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap text-center ${rankClass}">${index + 1}등</td>
+                        <td class="px-6 py-4 whitespace-nowrap font-medium text-gray-900">${student.name}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-center text-gray-700">${student.score}점</td>
+                    `;
+                    resultTableBody.appendChild(tr);
+                });
+
+                // 결과 영역 보이기
+                resultArea.classList.remove('hidden');
+                
+                // 결과 영역으로 부드럽게 스크롤
+                setTimeout(() => {
+                    resultArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 100);
+            });
+
+            // 3. 초기화 버튼
+            resetBtn.addEventListener('click', () => {
+                gradeForm.reset();
+                resultArea.classList.add('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                // 첫 번째 입력창에 포커스
+                document.getElementById('name_1').focus();
+            });
+        });
+    </script>
+</body>
+</html>
